@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum GoalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+model Goal {
+  id          String      @id @default(uuid())
+  title       String
+  description String?
+  month       Int
+  quarter     String
+  status      GoalStatus  @default(NOT_STARTED)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  subGoals    SubGoal[]
+}
+
+model SubGoal {
+  id        String     @id @default(uuid())
+  title     String
+  status    GoalStatus @default(NOT_STARTED)
+  goalId    String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  goal      Goal       @relation(fields: [goalId], references: [id], onDelete: Cascade)
+}
