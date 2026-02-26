@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 2026 Plan
 
-## Getting Started
+Web app de planificación anual 2026 para metas personales. Incluye frontend y backend en Next.js (App Router), TailwindCSS y SQLite usando `better-sqlite3`.
 
-First, run the development server:
+## Stack
+
+- React + TypeScript
+- Next.js App Router
+- TailwindCSS
+- SQLite (`better-sqlite3`)
+- API Routes internas de Next.js
+
+## Instalación y ejecución
 
 ```bash
+npm install
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+La base de datos se crea automáticamente en `data/plan-2026.db`.
+La app corre en `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estructura principal
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `app/` UI (Dashboard + Detalle de meta) y rutas API
+- `lib/` helpers y lógica de negocio
+- `scripts/` seed inicial
+- `data/` base SQLite local (ignorada por git)
 
-## Learn More
+## Scripts útiles
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run db:seed`: carga datos de ejemplo
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Funcionalidades
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- CRUD completo de metas y sub-metas
+- Filtros combinables por mes, quarter y estado
+- Progreso por meta, mes, quarter y total anual
+- Confirmación antes de eliminar
+- Validación básica y estados de carga
