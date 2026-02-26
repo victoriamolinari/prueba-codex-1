@@ -6,6 +6,7 @@ import { Goal, GoalStatus, SubGoal } from "@/lib/types";
 import { ProgressBar } from "@/app/components/ProgressBar";
 import { StatusBadge } from "@/app/components/StatusBadge";
 import { SubGoalItem } from "@/app/components/SubGoalItem";
+import { TaskModal } from "@/app/components/TaskModal";
 import { ConfirmModal } from "@/app/components/ConfirmModal";
 
 const monthNames = [
@@ -31,8 +32,9 @@ export const GoalDetail = ({ id }: Props) => {
   const [goal, setGoal] = useState<Goal | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [newSubGoal, setNewSubGoal] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<SubGoal | null>(null);
+  const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<SubGoal | null>(null);
 
   const fetchGoal = async () => {
     setLoading(true);
@@ -62,18 +64,26 @@ export const GoalDetail = ({ id }: Props) => {
     return total ? Math.round((completed / total) * 100) : 0;
   }, [goal]);
 
-  const handleAddSubGoal = async () => {
-    const title = newSubGoal.trim();
-    if (!title || !goal) return;
+  const handleAddTask = async (payload: {
+    title: string;
+    status: GoalStatus;
+    dueDate: string | null;
+  }) => {
+    if (!goal) return;
     setError(null);
     try {
       const response = await fetch("/api/subgoals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, goalId: goal.id }),
+        body: JSON.stringify({
+          title: payload.title,
+          goalId: goal.id,
+          status: payload.status,
+          dueDate: payload.dueDate,
+        }),
       });
-      if (!response.ok) throw new Error("No se pudo crear la sub-meta.");
-      setNewSubGoal("");
+      if (!response.ok) throw new Error("No se pudo crear la tarea.");
+      setTaskModalOpen(false);
       await fetchGoal();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error desconocido.");
@@ -128,6 +138,7 @@ export const GoalDetail = ({ id }: Props) => {
 
   return (
     <div className="min-h-screen px-6 py-10 md:px-12">
+      <div className="mx-auto w-full max-w-[70%]">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           href="/"
@@ -167,19 +178,16 @@ export const GoalDetail = ({ id }: Props) => {
 
       <section className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold text-foreground">Sub-metas</h2>
+          <h2 className="text-lg font-semibold text-foreground">Tareas</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={newSubGoal}
-              onChange={(event) => setNewSubGoal(event.target.value)}
-              placeholder="Nueva sub-meta"
-              className="rounded-full border border-border bg-white px-4 py-2 text-sm"
-            />
             <button
-              onClick={handleAddSubGoal}
-              className="rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-white"
+              onClick={() => {
+                setEditingTask(null);
+                setTaskModalOpen(true);
+              }}
+              className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-foreground"
             >
-              Agregar
+              + Nueva tarea
             </button>
           </div>
         </div>
@@ -187,7 +195,7 @@ export const GoalDetail = ({ id }: Props) => {
         <div className="mt-6 space-y-3">
           {goal.subGoals.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-white p-6 text-sm text-muted">
-              Aún no hay sub-metas. Agrega la primera para avanzar.
+              Aún no hay tareas. Agrega la primera para avanzar.
             </div>
           ) : (
             goal.subGoals.map((subGoal) => (
@@ -197,7 +205,10 @@ export const GoalDetail = ({ id }: Props) => {
                 onStatusChange={(status: GoalStatus) =>
                   updateSubGoal(subGoal.id, { status })
                 }
-                onEdit={(title) => updateSubGoal(subGoal.id, { title })}
+                onEdit={() => {
+                  setEditingTask(subGoal);
+                  setTaskModalOpen(true);
+                }}
                 onDelete={() => setDeleteTarget(subGoal)}
               />
             ))
@@ -207,11 +218,28 @@ export const GoalDetail = ({ id }: Props) => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Eliminar sub-meta"
+        title="Eliminar tarea"
         description="Esta acción no se puede deshacer."
         onCancel={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
       />
+      <TaskModal
+        open={taskModalOpen}
+        initial={editingTask}
+        onClose={() => {
+          setTaskModalOpen(false);
+          setEditingTask(null);
+        }}
+        onSubmit={(payload) => {
+          if (editingTask) {
+            void updateSubGoal(editingTask.id, payload);
+            setTaskModalOpen(false);
+          } else {
+            void handleAddTask(payload);
+          }
+        }}
+      />
+      </div>
     </div>
   );
 };

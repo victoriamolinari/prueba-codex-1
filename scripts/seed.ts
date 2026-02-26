@@ -18,9 +18,11 @@ db.exec(`
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     description TEXT,
+    dueDate TEXT,
     month INTEGER NOT NULL,
     quarter TEXT,
     status TEXT NOT NULL,
+    statusManual INTEGER NOT NULL DEFAULT 0,
     createdAt TEXT NOT NULL,
     updatedAt TEXT NOT NULL
   );
@@ -42,6 +44,7 @@ const goals = [
   {
     title: "Publicar portafolio personal",
     description: "Actualizar diseño y proyectos destacados.",
+    dueDate: "2026-02-20",
     month: 2,
     quarter: "Q1",
     subGoals: [
@@ -53,6 +56,7 @@ const goals = [
   {
     title: "Plan financiero 2026",
     description: "Ajustar presupuesto y hábitos de ahorro.",
+    dueDate: "2026-03-10",
     month: 3,
     quarter: "Q1",
     subGoals: [
@@ -63,6 +67,7 @@ const goals = [
   {
     title: "Curso de diseño avanzado",
     description: "Completar el programa antes de mitad de año.",
+    dueDate: "2026-06-22",
     month: 6,
     quarter: "Q2",
     subGoals: [
@@ -74,6 +79,7 @@ const goals = [
   {
     title: "Viaje de reconexión",
     description: "Planificación y reservas.",
+    dueDate: "2026-09-15",
     month: 9,
     quarter: "Q3",
     subGoals: [
@@ -85,6 +91,7 @@ const goals = [
   {
     title: "Cierre anual con wellness",
     description: "Rutinas consistentes de ejercicio y descanso.",
+    dueDate: "2026-11-28",
     month: 11,
     quarter: "Q4",
     subGoals: [
@@ -112,15 +119,17 @@ const main = () => {
     const status = computeGoalStatus(goal.subGoals.map((sg) => sg.status));
 
     db.prepare(
-      `INSERT INTO goals (id, title, description, month, quarter, status, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO goals (id, title, description, dueDate, month, quarter, status, statusManual, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       goalId,
       goal.title,
       goal.description,
+      goal.dueDate ?? null,
       goal.month,
       goal.quarter,
       status,
+      0,
       createdAt,
       createdAt
     );

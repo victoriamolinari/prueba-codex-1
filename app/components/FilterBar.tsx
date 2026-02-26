@@ -38,7 +38,7 @@ type Props = {
 
 export const FilterBar = ({ month, quarter, status, onChange, onClear }: Props) => {
   return (
-    <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
+    <div className="flex flex-wrap items-end gap-4">
       <div className="flex flex-col gap-2">
         <label className="text-xs font-semibold text-muted">Mes</label>
         <select

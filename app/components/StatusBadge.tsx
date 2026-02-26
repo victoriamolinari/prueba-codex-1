@@ -21,7 +21,7 @@ type Props = {
 export const StatusBadge = ({ status }: Props) => {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${styles[status]}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${styles[status]}`}
     >
       {labels[status]}
     </span>

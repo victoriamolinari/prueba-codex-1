@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { parseMonth, parseQuarter } from "@/lib/validation";
 import { Goal, SubGoal } from "@/lib/types";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 const getGoalWithSubGoals = (id: string) => {
   const goal = db.prepare("SELECT * FROM goals WHERE id = ?").get(id) as
@@ -19,7 +19,8 @@ const getGoalWithSubGoals = (id: string) => {
 };
 
 export const GET = async (_request: Request, { params }: Params) => {
-  const goal = getGoalWithSubGoals(params.id);
+  const resolved = await params;
+  const goal = getGoalWithSubGoals(resolved.id);
 
   if (!goal) {
     return NextResponse.json({ error: "Goal not found." }, { status: 404 });
@@ -30,10 +31,19 @@ export const GET = async (_request: Request, { params }: Params) => {
 
 export const PUT = async (request: Request, { params }: Params) => {
   try {
+    const resolved = await params;
     const body = await request.json();
     const title = typeof body.title === "string" ? body.title.trim() : null;
     const description =
       typeof body.description === "string" ? body.description.trim() : null;
+    const dueDate =
+      typeof body.dueDate === "string" && body.dueDate.trim()
+        ? body.dueDate.trim()
+        : null;
+    const status =
+      typeof body.status === "string" ? body.status.trim() : null;
+    const statusManual =
+      body.statusManual !== undefined ? (body.statusManual ? 1 : 0) : null;
     const month = body.month !== undefined ? parseMonth(body.month) : null;
     const quarter = body.quarter !== undefined ? parseQuarter(body.quarter) : null;
 
@@ -56,6 +66,18 @@ export const PUT = async (request: Request, { params }: Params) => {
       data.push("description = ?");
       paramsList.push(description);
     }
+    if (dueDate !== null) {
+      data.push("dueDate = ?");
+      paramsList.push(dueDate);
+    }
+    if (status !== null) {
+      data.push("status = ?");
+      paramsList.push(status);
+    }
+    if (statusManual !== null) {
+      data.push("statusManual = ?");
+      paramsList.push(statusManual);
+    }
     if (month !== null) {
       data.push("month = ?");
       paramsList.push(month);
@@ -75,13 +97,13 @@ export const PUT = async (request: Request, { params }: Params) => {
     data.push("updatedAt = ?");
     paramsList.push(new Date().toISOString());
 
-    paramsList.push(params.id);
+    paramsList.push(resolved.id);
 
     db.prepare(`UPDATE goals SET ${data.join(", ")} WHERE id = ?`).run(
       ...paramsList
     );
 
-    const goal = getGoalWithSubGoals(params.id);
+    const goal = getGoalWithSubGoals(resolved.id);
     if (!goal) {
       return NextResponse.json({ error: "Goal not found." }, { status: 404 });
     }
@@ -97,7 +119,8 @@ export const PUT = async (request: Request, { params }: Params) => {
 
 export const DELETE = async (_request: Request, { params }: Params) => {
   try {
-    db.prepare("DELETE FROM goals WHERE id = ?").run(params.id);
+    const resolved = await params;
+    db.prepare("DELETE FROM goals WHERE id = ?").run(resolved.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json(

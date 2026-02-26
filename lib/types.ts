@@ -5,6 +5,7 @@ export type SubGoal = {
   id: string;
   title: string;
   status: GoalStatus;
+  dueDate?: string | null;
   goalId: string;
   createdAt: string;
   updatedAt: string;
@@ -14,9 +15,11 @@ export type Goal = {
   id: string;
   title: string;
   description?: string | null;
+  dueDate?: string | null;
   month: number;
   quarter?: Quarter | null;
   status: GoalStatus;
+  statusManual?: number | null;
   createdAt: string;
   updatedAt: string;
   subGoals: SubGoal[];

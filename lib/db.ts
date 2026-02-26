@@ -18,9 +18,11 @@ db.exec(`
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     description TEXT,
+    dueDate TEXT,
     month INTEGER NOT NULL,
     quarter TEXT,
     status TEXT NOT NULL,
+    statusManual INTEGER NOT NULL DEFAULT 0,
     createdAt TEXT NOT NULL,
     updatedAt TEXT NOT NULL
   );
@@ -29,6 +31,7 @@ db.exec(`
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     status TEXT NOT NULL,
+    dueDate TEXT,
     goalId TEXT NOT NULL,
     createdAt TEXT NOT NULL,
     updatedAt TEXT NOT NULL,
@@ -41,5 +44,27 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_subgoals_goalId ON subgoals(goalId);
   CREATE INDEX IF NOT EXISTS idx_subgoals_status ON subgoals(status);
 `);
+
+const goalColumns = db.prepare("PRAGMA table_info(goals)").all() as Array<{
+  name: string;
+}>;
+
+const hasDueDate = goalColumns.some((col) => col.name === "dueDate");
+if (!hasDueDate) {
+  db.exec("ALTER TABLE goals ADD COLUMN dueDate TEXT");
+}
+
+const hasStatusManual = goalColumns.some((col) => col.name === "statusManual");
+if (!hasStatusManual) {
+  db.exec("ALTER TABLE goals ADD COLUMN statusManual INTEGER NOT NULL DEFAULT 0");
+}
+
+const subGoalColumns = db.prepare("PRAGMA table_info(subgoals)").all() as Array<{
+  name: string;
+}>;
+const hasSubGoalDueDate = subGoalColumns.some((col) => col.name === "dueDate");
+if (!hasSubGoalDueDate) {
+  db.exec("ALTER TABLE subgoals ADD COLUMN dueDate TEXT");
+}
 
 export { db };

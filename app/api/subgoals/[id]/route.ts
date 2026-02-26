@@ -3,13 +3,18 @@ import { db } from "@/lib/db";
 import { parseStatus } from "@/lib/validation";
 import { recalculateGoalStatus } from "@/lib/recalculate";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 export const PUT = async (request: Request, { params }: Params) => {
   try {
+    const resolved = await params;
     const body = await request.json();
     const title = typeof body.title === "string" ? body.title.trim() : null;
     const status = body.status !== undefined ? parseStatus(body.status) : null;
+    const dueDate =
+      typeof body.dueDate === "string" && body.dueDate.trim()
+        ? body.dueDate.trim()
+        : null;
 
     const data: string[] = [];
     const paramsList: Array<string | null> = [];
@@ -22,6 +27,10 @@ export const PUT = async (request: Request, { params }: Params) => {
       data.push("status = ?");
       paramsList.push(status);
     }
+    if (dueDate !== null) {
+      data.push("dueDate = ?");
+      paramsList.push(dueDate);
+    }
 
     if (data.length === 0) {
       return NextResponse.json(
@@ -33,11 +42,11 @@ export const PUT = async (request: Request, { params }: Params) => {
     data.push("updatedAt = ?");
     paramsList.push(new Date().toISOString());
 
-    paramsList.push(params.id);
+    paramsList.push(resolved.id);
 
     const existing = db
       .prepare("SELECT goalId FROM subgoals WHERE id = ?")
-      .get(params.id) as { goalId: string } | undefined;
+      .get(resolved.id) as { goalId: string } | undefined;
 
     if (!existing) {
       return NextResponse.json({ error: "Sub-goal not found." }, { status: 404 });
@@ -51,7 +60,7 @@ export const PUT = async (request: Request, { params }: Params) => {
 
     const updated = db
       .prepare("SELECT * FROM subgoals WHERE id = ?")
-      .get(params.id);
+      .get(resolved.id);
 
     return NextResponse.json(updated);
   } catch (error) {
@@ -64,15 +73,16 @@ export const PUT = async (request: Request, { params }: Params) => {
 
 export const DELETE = async (_request: Request, { params }: Params) => {
   try {
+    const resolved = await params;
     const existing = db
       .prepare("SELECT goalId FROM subgoals WHERE id = ?")
-      .get(params.id) as { goalId: string } | undefined;
+      .get(resolved.id) as { goalId: string } | undefined;
 
     if (!existing) {
       return NextResponse.json({ error: "Sub-goal not found." }, { status: 404 });
     }
 
-    db.prepare("DELETE FROM subgoals WHERE id = ?").run(params.id);
+    db.prepare("DELETE FROM subgoals WHERE id = ?").run(resolved.id);
     recalculateGoalStatus(existing.goalId);
 
     return NextResponse.json({ ok: true });

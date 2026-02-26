@@ -3,6 +3,14 @@ import { GoalStatus } from "@/lib/types";
 import { computeGoalStatus } from "@/lib/status";
 
 export const recalculateGoalStatus = (goalId: string): GoalStatus => {
+  const goal = db
+    .prepare("SELECT statusManual, status FROM goals WHERE id = ?")
+    .get(goalId) as { statusManual: number; status: GoalStatus } | undefined;
+
+  if (goal?.statusManual) {
+    return goal.status;
+  }
+
   const rows = db
     .prepare("SELECT status FROM subgoals WHERE goalId = ?")
     .all(goalId) as Array<{ status: GoalStatus }>;

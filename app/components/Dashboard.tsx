@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Goal, GoalStatus, ProgressSummary, Quarter } from "@/lib/types";
 import { FilterBar } from "./FilterBar";
 import { GoalCard } from "./GoalCard";
 import { ProgressBar } from "./ProgressBar";
 import { ConfirmModal } from "./ConfirmModal";
+import { GoalModal } from "./GoalModal";
 
 const monthNames = [
   "Enero",
@@ -35,21 +37,16 @@ export const Dashboard = () => {
   const [summary, setSummary] = useState<ProgressSummary>(emptySummary);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
   const [filters, setFilters] = useState<{
     month: number | null;
     quarter: Quarter | null;
     status: GoalStatus | null;
   }>({ month: null, quarter: null, status: null });
 
-  const [formState, setFormState] = useState({
-    title: "",
-    description: "",
-    month: "",
-    quarter: "",
-  });
-
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
+  const [showGoalModal, setShowGoalModal] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -85,65 +82,65 @@ export const Dashboard = () => {
     void fetchData();
   }, [fetchData]);
 
-  const resetForm = () => {
-    setFormState({ title: "", description: "", month: "", quarter: "" });
-  };
-
-  const handleSubmit = async () => {
+  const handleSubmit = async (payload: {
+    title: string;
+    dueDate: string;
+    month: number;
+    quarter: Quarter;
+    status: GoalStatus;
+    statusManual: boolean;
+  }) => {
     setError(null);
-    const title = formState.title.trim();
-    const month = Number(formState.month);
-    if (!title || !Number.isInteger(month)) {
-      setError("Título y mes son obligatorios.");
-      return;
-    }
-
     try {
       const response = await fetch("/api/goals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title,
-          description: formState.description.trim() || null,
-          month,
-          quarter: formState.quarter || null,
+          title: payload.title,
+          dueDate: payload.dueDate,
+          month: payload.month,
+          quarter: payload.quarter,
+          status: payload.status,
+          statusManual: payload.statusManual,
         }),
       });
 
       if (!response.ok) throw new Error("No se pudo crear la meta.");
-      resetForm();
+      setShowGoalModal(false);
       await fetchData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error desconocido.");
     }
   };
 
-  const handleUpdate = async () => {
+  const handleUpdate = async (payload: {
+    title: string;
+    dueDate: string;
+    month: number;
+    quarter: Quarter;
+    status: GoalStatus;
+    statusManual: boolean;
+  }) => {
     if (!editingGoal) return;
     setError(null);
-    const title = formState.title.trim();
-    const month = Number(formState.month);
-
-    if (!title || !Number.isInteger(month)) {
-      setError("Título y mes son obligatorios.");
-      return;
-    }
 
     try {
       const response = await fetch(`/api/goals/${editingGoal.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title,
-          description: formState.description.trim() || null,
-          month,
-          quarter: formState.quarter || null,
+          title: payload.title,
+          dueDate: payload.dueDate,
+          month: payload.month,
+          quarter: payload.quarter,
+          status: payload.status,
+          statusManual: payload.statusManual,
         }),
       });
 
       if (!response.ok) throw new Error("No se pudo actualizar la meta.");
       setEditingGoal(null);
-      resetForm();
+      setShowGoalModal(false);
       await fetchData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error desconocido.");
@@ -170,12 +167,7 @@ export const Dashboard = () => {
 
   const handleEdit = (goal: Goal) => {
     setEditingGoal(goal);
-    setFormState({
-      title: goal.title,
-      description: goal.description ?? "",
-      month: String(goal.month),
-      quarter: goal.quarter ?? "",
-    });
+    setShowGoalModal(true);
   };
 
   const goalProgress = useMemo(() => {
@@ -211,138 +203,45 @@ export const Dashboard = () => {
         </div>
       </header>
 
-      <section className="mt-10 grid gap-6 lg:grid-cols-[1.2fr_2fr]">
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
-          <h2 className="text-lg font-semibold text-foreground">
-            {editingGoal ? "Editar meta" : "Nueva meta"}
-          </h2>
-          <div className="mt-4 space-y-3">
-            <input
-              value={formState.title}
-              onChange={(event) =>
-                setFormState((prev) => ({ ...prev, title: event.target.value }))
-              }
-              placeholder="Título"
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
-            />
-            <textarea
-              value={formState.description}
-              onChange={(event) =>
-                setFormState((prev) => ({
-                  ...prev,
-                  description: event.target.value,
-                }))
-              }
-              placeholder="Descripción (opcional)"
-              className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm"
-              rows={3}
-            />
-            <div className="grid gap-3 md:grid-cols-2">
-              <select
-                value={formState.month}
-                onChange={(event) =>
-                  setFormState((prev) => ({ ...prev, month: event.target.value }))
-                }
-                className="rounded-xl border border-border bg-white px-3 py-2 text-sm"
-              >
-                <option value="">Mes</option>
-                {monthNames.map((name, index) => (
-                  <option key={name} value={index + 1}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={formState.quarter}
-                onChange={(event) =>
-                  setFormState((prev) => ({
-                    ...prev,
-                    quarter: event.target.value,
-                  }))
-                }
-                className="rounded-xl border border-border bg-white px-3 py-2 text-sm"
-              >
-                <option value="">Quarter (opcional)</option>
-                <option value="Q1">Q1</option>
-                <option value="Q2">Q2</option>
-                <option value="Q3">Q3</option>
-                <option value="Q4">Q4</option>
-              </select>
-            </div>
-            {error && <p className="text-xs text-red-600">{error}</p>}
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={editingGoal ? handleUpdate : handleSubmit}
-                className="rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-white"
-              >
-                {editingGoal ? "Guardar cambios" : "Crear meta"}
-              </button>
-              {editingGoal && (
-                <button
-                  onClick={() => {
-                    setEditingGoal(null);
-                    resetForm();
-                  }}
-                  className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-foreground"
-                >
-                  Cancelar
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <FilterBar
-            month={filters.month}
-            quarter={filters.quarter}
-            status={filters.status}
-            onChange={setFilters}
-            onClear={() => setFilters({ month: null, quarter: null, status: null })}
-          />
-
-          <div className="grid gap-4 md:grid-cols-4">
-            {(["Q1", "Q2", "Q3", "Q4"] as Quarter[]).map((quarter) => (
-              <div
-                key={quarter}
-                className="rounded-2xl border border-border bg-card p-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)]"
-              >
-                <p className="text-xs font-semibold text-muted">{quarter}</p>
-                <p className="mt-2 text-2xl font-semibold text-foreground">
-                  {summary.quarterPercents[quarter]}%
+      <section className="mt-10 space-y-6">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {([
+            { quarter: "Q1", months: [1, 2, 3] },
+            { quarter: "Q2", months: [4, 5, 6] },
+            { quarter: "Q3", months: [7, 8, 9] },
+            { quarter: "Q4", months: [10, 11, 12] },
+          ] as Array<{ quarter: Quarter; months: number[] }>).map((item) => (
+            <div
+              key={item.quarter}
+              className="rounded-2xl border border-border bg-card p-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)]"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-muted">{item.quarter}</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {summary.quarterPercents[item.quarter]}%
                 </p>
-                <ProgressBar value={summary.quarterPercents[quarter]} />
               </div>
-            ))}
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-foreground">
-                Progreso mensual
-              </h2>
-              <span className="text-xs text-muted">12 meses</span>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {monthNames.map((name, index) => {
-                const monthIndex = index + 1;
-                return (
+              <div className="mt-2">
+                <ProgressBar value={summary.quarterPercents[item.quarter]} />
+              </div>
+              <div className="mt-4 grid gap-2">
+                {item.months.map((month) => (
                   <div
-                    key={name}
-                    className="rounded-xl border border-border bg-white p-3"
+                    key={month}
+                    className="rounded-xl border border-border bg-white p-2"
                   >
                     <div className="flex items-center justify-between text-xs text-muted">
-                      <span>{name}</span>
-                      <span>{summary.monthPercents[monthIndex]}%</span>
+                      <span>{monthNames[month - 1]}</span>
+                      <span>{summary.monthPercents[month]}%</span>
                     </div>
                     <div className="mt-2">
-                      <ProgressBar value={summary.monthPercents[monthIndex]} />
+                      <ProgressBar value={summary.monthPercents[month]} />
                     </div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </section>
 
@@ -350,6 +249,15 @@ export const Dashboard = () => {
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-semibold text-foreground">Metas</h2>
           {loading && <span className="text-xs text-muted">Cargando...</span>}
+        </div>
+        <div className="mt-4">
+          <FilterBar
+            month={filters.month}
+            quarter={filters.quarter}
+            status={filters.status}
+            onChange={setFilters}
+            onClear={() => setFilters({ month: null, quarter: null, status: null })}
+          />
         </div>
         {error && !loading && (
           <p className="mt-2 text-sm text-red-600">{error}</p>
@@ -367,9 +275,23 @@ export const Dashboard = () => {
                 progress={goalProgress.get(goal.id) ?? 0}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
+                onOpen={(target) => {
+                  router.push(`/goals/${target.id}`);
+                }}
               />
             ))
           )}
+        </div>
+        <div className="mt-8">
+          <button
+            onClick={() => {
+              setEditingGoal(null);
+              setShowGoalModal(true);
+            }}
+            className="rounded-full border border-border px-5 py-2 text-xs font-semibold text-foreground"
+          >
+            + Nueva meta
+          </button>
         </div>
       </section>
 
@@ -379,6 +301,47 @@ export const Dashboard = () => {
         description="Esta acción eliminará la meta y todas sus sub-metas."
         onCancel={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
+      />
+
+      <GoalModal
+        open={showGoalModal}
+        initial={editingGoal}
+        onClose={() => {
+          setShowGoalModal(false);
+          setEditingGoal(null);
+        }}
+        onSubmit={(payload) => {
+          if (editingGoal) {
+            void handleUpdate(payload);
+          } else {
+            void handleSubmit(payload);
+          }
+        }}
+        onToggleTask={async (taskId, status) => {
+          try {
+            await fetch(`/api/subgoals/${taskId}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status }),
+            });
+            await fetchData();
+          } catch (err) {
+            setError("No se pudo actualizar la sub-meta.");
+          }
+        }}
+        onAddTask={async (title) => {
+          if (!editingGoal) return;
+          try {
+            await fetch("/api/subgoals", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title, goalId: editingGoal.id }),
+            });
+            await fetchData();
+          } catch (err) {
+            setError("No se pudo crear la sub-meta.");
+          }
+        }}
       />
     </div>
   );

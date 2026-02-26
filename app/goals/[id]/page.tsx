@@ -1,9 +1,10 @@
 import { GoalDetail } from "./GoalDetail";
 
 type PageProps = {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 };
 
-export default function GoalDetailPage({ params }: PageProps) {
-  return <GoalDetail id={params.id} />;
+export default async function GoalDetailPage({ params }: PageProps) {
+  const resolved = await params;
+  return <GoalDetail id={resolved.id} />;
 }

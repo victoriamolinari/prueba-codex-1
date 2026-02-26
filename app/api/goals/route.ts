@@ -63,10 +63,17 @@ export const POST = async (request: Request) => {
       typeof body.description === "string" ? body.description.trim() : null;
     const month = parseMonth(body.month);
     const quarter = parseQuarter(body.quarter);
+    const dueDate =
+      typeof body.dueDate === "string" && body.dueDate.trim()
+        ? body.dueDate.trim()
+        : null;
+    const status =
+      typeof body.status === "string" ? (body.status as GoalStatus) : null;
+    const statusManual = body.statusManual ? 1 : 0;
 
-    if (!title || !month) {
+    if (!title || !month || !dueDate) {
       return NextResponse.json(
-        { error: "Title and valid month are required." },
+        { error: "Title, dueDate and valid month are required." },
         { status: 400 }
       );
     }
@@ -75,15 +82,17 @@ export const POST = async (request: Request) => {
     const now = new Date().toISOString();
 
     db.prepare(
-      `INSERT INTO goals (id, title, description, month, quarter, status, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO goals (id, title, description, dueDate, month, quarter, status, statusManual, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       id,
       title,
       description,
+      dueDate,
       month,
       quarter,
-      "NOT_STARTED" satisfies GoalStatus,
+      (status ?? "NOT_STARTED") satisfies GoalStatus,
+      statusManual,
       now,
       now
     );
